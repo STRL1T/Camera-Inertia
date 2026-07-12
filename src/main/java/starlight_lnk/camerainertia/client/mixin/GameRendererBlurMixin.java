@@ -1,6 +1,6 @@
 package starlight_lnk.camerainertia.client.mixin;
 
-import com.mojang.blaze3d.vertex.PoseStack;
+import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.renderer.GameRenderer;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -8,38 +8,37 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import starlight_lnk.camerainertia.client.CameraTurnBlur;
 
-@Mixin(GameRenderer.class)
-public class GameRendererBlurMixin {
+@Mixin(value = GameRenderer.class, remap = false)
+public abstract class GameRendererBlurMixin {
 
-    @Inject(
-            method = "renderLevel(FJLcom/mojang/blaze3d/vertex/PoseStack;)V",
-            at = @At("HEAD")
-    )
-    private void cameraInertia$beginFrame(float partialTick, long nanoTime, PoseStack poseStack, CallbackInfo ci) {
+    @Inject(method = "renderLevel(Lnet/minecraft/client/DeltaTracker;)V", at = @At("HEAD"), remap = false)
+    private void cameraInertia$beginFrame(DeltaTracker deltaTracker, CallbackInfo ci) {
         CameraTurnBlur.beginFrame();
     }
 
     @Inject(
-            method = "renderLevel(FJLcom/mojang/blaze3d/vertex/PoseStack;)V",
+            method = "renderLevel(Lnet/minecraft/client/DeltaTracker;)V",
             at = @At(
                     value = "INVOKE",
-                    target = "Lnet/minecraft/client/renderer/GameRenderer;renderItemInHand(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/Camera;F)V",
+                    target = "Lnet/minecraft/client/renderer/GameRenderer;renderItemInHand(Lnet/minecraft/client/renderer/state/level/CameraRenderState;FLorg/joml/Matrix4fc;)V",
                     shift = At.Shift.AFTER
-            )
+            ),
+            remap = false
     )
-    private void cameraInertia$afterRenderHand(float partialTick, long nanoTime, PoseStack poseStack, CallbackInfo ci) {
+    private void cameraInertia$afterRenderHand(DeltaTracker deltaTracker, CallbackInfo ci) {
         CameraTurnBlur.renderAfterHand();
     }
 
     @Inject(
-            method = "render(FJZ)V",
+            method = "render(Lnet/minecraft/client/DeltaTracker;Z)V",
             at = @At(
                     value = "INVOKE",
-                    target = "Lnet/minecraft/client/gui/Gui;render(Lnet/minecraft/client/gui/GuiGraphics;F)V",
-                    shift = At.Shift.BEFORE
-            )
+                    target = "Lnet/minecraft/client/renderer/GameRenderer;renderLevel(Lnet/minecraft/client/DeltaTracker;)V",
+                    shift = At.Shift.AFTER
+            ),
+            remap = false
     )
-    private void cameraInertia$beforeGui(float partialTick, long nanoTime, boolean renderLevel, CallbackInfo ci) {
+    private void cameraInertia$beforeGui(DeltaTracker deltaTracker, boolean advanceGameTime, CallbackInfo ci) {
         CameraTurnBlur.beforeGuiRender();
     }
 }
